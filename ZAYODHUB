@@ -1,0 +1,665 @@
+local player = game:GetService("Players").LocalPlayer
+local runService = game:GetService("RunService")
+local uis = game:GetService("UserInputService")
+local players = game:GetService("Players")
+local tweenService = game:GetService("TweenService")
+local ts = game:GetService("TweenService")
+local coreGui = game:GetService("CoreGui")
+
+-- ===== GUI CREATION =====
+local gui = Instance.new("ScreenGui")
+gui.Name = "ZayodHubPremium"
+gui.Parent = coreGui
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Create Z-shaped toggle button (always visible)
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ZToggle"
+toggleButton.Text = "Z"
+toggleButton.TextColor3 = Color3.fromRGB(255, 50, 50)
+toggleButton.TextScaled = true
+toggleButton.Size = UDim2.new(0.05, 0, 0.05, 0)
+toggleButton.Position = UDim2.new(0.95, 0, 0.05, 0)
+toggleButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+toggleButton.BorderSizePixel = 2
+toggleButton.BorderColor3 = Color3.fromRGB(255, 50, 50)
+toggleButton.ZIndex = 10
+toggleButton.Parent = gui
+
+-- Main frame with improved design
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0.3, 0, 0.7, 0)
+mainFrame.Position = UDim2.new(0.05, 0, 0.15, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+mainFrame.BackgroundTransparency = 0.2
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Visible = false
+mainFrame.Parent = gui
+
+-- Add a stylish gradient background
+local gradient = Instance.new("UIGradient")
+gradient.Rotation = 90
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 25, 25)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 15))
+}
+gradient.Parent = mainFrame
+
+-- Add corner rounding
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = mainFrame
+
+-- Add shadow effect
+local shadow = Instance.new("Frame")
+shadow.Size = UDim2.new(1, 10, 1, 10)
+shadow.Position = UDim2.new(0, -5, 0, -5)
+shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+shadow.BackgroundTransparency = 0.8
+shadow.BorderSizePixel = 0
+shadow.ZIndex = -1
+shadow.Parent = mainFrame
+
+local shadowCorner = Instance.new("UICorner")
+shadowCorner.CornerRadius = UDim.new(0, 8)
+shadowCorner.Parent = shadow
+
+-- Title with improved design
+local title = Instance.new("TextLabel")
+title.Text = "ZAYOD HUB PREMIUM"
+title.TextColor3 = Color3.fromRGB(255, 50, 50)
+title.Size = UDim2.new(1, 0, 0.08, 0)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 18
+title.TextStrokeTransparency = 0.7
+title.Parent = mainFrame
+
+-- Add a subtle separator
+local separator = Instance.new("Frame")
+separator.Size = UDim2.new(0.9, 0, 0, 1)
+separator.Position = UDim2.new(0.05, 0, 0.08, 0)
+separator.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+separator.BorderSizePixel = 0
+separator.Parent = mainFrame
+
+-- Create scrolling frame for content
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Size = UDim2.new(1, 0, 0.9, 0)
+scrollFrame.Position = UDim2.new(0, 0, 0.09, 0)
+scrollFrame.BackgroundTransparency = 1
+scrollFrame.ScrollBarThickness = 5
+scrollFrame.CanvasSize = UDim2.new(0, 0, 1.8, 0)
+scrollFrame.Parent = mainFrame
+
+-- Create layout for buttons
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 5)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = scrollFrame
+
+-- ===== SETTINGS =====
+local FLY_SPEED = 130
+local NORMAL_SPEED = 16
+local BOOST_SPEED = 180
+local NORMAL_JUMP = 50
+local SUPER_JUMP = 100
+local ESP_COLOR = Color3.fromRGB(255, 50, 50)
+local ESP_OUTLINE = Color3.fromRGB(255, 255, 0)
+
+-- ===== STATES =====
+local flyEnabled = false
+local speedEnabled = false
+local noClipEnabled = false
+local jumpEnabled = false
+local espEnabled = true
+local godModeEnabled = false
+
+-- ===== KEYBIND SETTINGS =====
+local keybinds = {
+    Fly = Enum.KeyCode.F,
+    Speed = Enum.KeyCode.Two,
+    NoClip = Enum.KeyCode.N,
+    Jump = Enum.KeyCode.J,
+    ToggleGUI = Enum.KeyCode.Z
+}
+
+-- ===== IMPROVED ESP SYSTEM =====
+local ESP = {
+    Enabled = true,
+    Color = ESP_COLOR,
+    OutlineColor = ESP_OUTLINE,
+    FillTransparency = 0.7,
+    OutlineTransparency = 0,
+    Players = {}
+}
+
+local function updateESP()
+    for _, target in pairs(players:GetPlayers()) do
+        if target ~= player and target.Character then
+            if not ESP.Players[target] then
+                ESP.Players[target] = {
+                    Highlight = Instance.new("Highlight")
+                }
+            end
+            
+            local highlight = ESP.Players[target].Highlight
+            highlight.Name = "ESP_Highlight"
+            highlight.FillTransparency = ESP.FillTransparency
+            highlight.OutlineTransparency = ESP.OutlineTransparency
+            highlight.FillColor = ESP.Color
+            highlight.OutlineColor = ESP.OutlineColor
+            highlight.Adornee = target.Character
+            highlight.Parent = target.Character
+            highlight.Enabled = espEnabled
+        end
+    end
+end
+
+-- Initialize ESP for existing players
+for _, target in pairs(players:GetPlayers()) do
+    if target ~= player and target.Character then
+        updateESP()
+    end
+end
+
+-- Handle new players
+players.PlayerAdded:Connect(function(newPlayer)
+    newPlayer.CharacterAdded:Connect(function(char)
+        wait(0.5) -- Small delay to ensure character is fully loaded
+        updateESP()
+    end)
+end)
+
+-- Handle character changes
+player.CharacterAdded:Connect(function(char)
+    -- Update ESP for all players when local player respawns
+    wait(0.5)
+    updateESP()
+end)
+
+-- ===== FLY SYSTEM =====
+local bodyGyro, bodyVelocity
+
+local function toggleFly()
+    flyEnabled = not flyEnabled
+    local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    local rootPart = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    
+    if not humanoid or not rootPart then return end
+    
+    if flyEnabled then
+        bodyGyro = Instance.new("BodyGyro")
+        bodyGyro.P = 20000
+        bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+        bodyGyro.CFrame = rootPart.CFrame
+        bodyGyro.Parent = rootPart
+        
+        bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+        bodyVelocity.Parent = rootPart
+        
+        humanoid.PlatformStand = true
+    else
+        if bodyGyro then bodyGyro:Destroy() end
+        if bodyVelocity then bodyVelocity:Destroy() end
+        humanoid.PlatformStand = false
+    end
+end
+
+-- ===== SPEED TOGGLE =====
+local function toggleSpeed()
+    speedEnabled = not speedEnabled
+    local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.WalkSpeed = speedEnabled and BOOST_SPEED or NORMAL_SPEED
+    end
+end
+
+-- ===== IMPROVED NOCLIP =====
+local function toggleNoClip()
+    noClipEnabled = not noClipEnabled
+    if player.Character then
+        for _, part in pairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = not noClipEnabled
+            end
+        end
+    end
+end
+
+-- ===== JUMP TOGGLE =====
+local function toggleJump()
+    jumpEnabled = not jumpEnabled
+    local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.JumpPower = jumpEnabled and SUPER_JUMP or NORMAL_JUMP
+    end
+end
+
+-- ===== GOD MODE =====
+local function toggleGodMode()
+    godModeEnabled = not godModeEnabled
+    if player.Character then
+        local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.MaxHealth = godModeEnabled and math.huge or 100
+            if godModeEnabled then
+                humanoid.Health = humanoid.MaxHealth
+            end
+        end
+    end
+end
+
+-- ===== PLAYER TELEPORTATION =====
+local function teleportToPlayer(targetPlayer)
+    if not targetPlayer or not targetPlayer.Character then return end
+    local targetRoot = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+    local playerRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    
+    if targetRoot and playerRoot then
+        playerRoot.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0)
+    end
+end
+
+-- ===== KEYBINDS =====
+uis.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.KeyCode == keybinds.Fly then
+        toggleFly()
+    elseif input.KeyCode == keybinds.Speed then
+        toggleSpeed()
+    elseif input.KeyCode == keybinds.NoClip then
+        toggleNoClip()
+    elseif input.KeyCode == keybinds.Jump then
+        toggleJump()
+    elseif input.KeyCode == keybinds.ToggleGUI then
+        toggleGUI()
+    end
+end)
+
+-- ===== FLY MOVEMENT =====
+runService.Heartbeat:Connect(function()
+    if flyEnabled and player.Character then
+        local rootPart = player.Character:FindFirstChild("HumanoidRootPart")
+        if rootPart and bodyGyro and bodyVelocity then
+            local cam = workspace.CurrentCamera
+            local moveDir = Vector3.new(0, 0, 0)
+
+            if uis:IsKeyDown(Enum.KeyCode.W) then moveDir += cam.CFrame.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.S) then moveDir -= cam.CFrame.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.A) then moveDir -= cam.CFrame.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.D) then moveDir += cam.CFrame.RightVector end
+
+            bodyVelocity.Velocity = moveDir * FLY_SPEED
+            bodyGyro.CFrame = cam.CFrame
+        end
+    end
+end)
+
+-- ===== NOCLIP AUTOMATIC UPDATE =====
+runService.Stepped:Connect(function()
+    if noClipEnabled and player.Character then
+        for _, part in pairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- ===== CONTROL FUNCTIONS =====
+local function updateFlySpeed(newSpeed)
+    FLY_SPEED = newSpeed
+end
+
+local function updateBoostSpeed(newSpeed)
+    BOOST_SPEED = newSpeed
+    if speedEnabled and player.Character then
+        local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = BOOST_SPEED
+        end
+    end
+end
+
+local function updateJumpPower(newPower)
+    SUPER_JUMP = newPower
+    if jumpEnabled and player.Character then
+        local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.JumpPower = SUPER_JUMP
+        end
+    end
+end
+
+local function updateESPColor(newColor)
+    ESP.Color = newColor
+    updateESP()
+end
+
+local function updateESPOutline(newColor)
+    ESP.OutlineColor = newColor
+    updateESP()
+end
+
+-- ===== GUI CONTROLS =====
+local function createButton(text, layoutOrder, callback, getState)
+    local button = Instance.new("TextButton")
+    button.Text = text
+    button.Size = UDim2.new(0.9, 0, 0, 35)
+    button.Position = UDim2.new(0.05, 0, 0, 0)
+    button.BackgroundColor3 = getState() and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(50, 50, 50)
+    button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    button.Font = Enum.Font.Gotham
+    button.TextSize = 14
+    button.LayoutOrder = layoutOrder
+    button.Parent = scrollFrame
+    
+    -- Add corner rounding
+    local buttonCorner = Instance.new("UICorner")
+    buttonCorner.CornerRadius = UDim.new(0, 6)
+    buttonCorner.Parent = button
+    
+    button.MouseButton1Click:Connect(function()
+        callback()
+        button.BackgroundColor3 = getState() and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(50, 50, 50)
+    end)
+    
+    return button
+end
+
+-- Create original buttons
+createButton("Fly [F]", 1, toggleFly, function() return flyEnabled end)
+createButton("Speed [2]", 2, toggleSpeed, function() return speedEnabled end)
+createButton("NoClip [N]", 3, toggleNoClip, function() return noClipEnabled end)
+createButton("Jump [J]", 4, toggleJump, function() return jumpEnabled end)
+createButton("God Mode", 5, toggleGodMode, function() return godModeEnabled end)
+
+-- ESP Toggle
+local espButton = Instance.new("TextButton")
+espButton.Text = "ESP: ON"
+espButton.Size = UDim2.new(0.9, 0, 0, 35)
+espButton.Position = UDim2.new(0.05, 0, 0, 0)
+espButton.BackgroundColor3 = espEnabled and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(100, 100, 100)
+espButton.TextColor3 = espEnabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
+espButton.Font = Enum.Font.Gotham
+espButton.TextSize = 14
+espButton.LayoutOrder = 6
+espButton.Parent = scrollFrame
+
+-- Add corner rounding
+local espCorner = Instance.new("UICorner")
+espCorner.CornerRadius = UDim.new(0, 6)
+espCorner.Parent = espButton
+
+espButton.MouseButton1Click:Connect(function()
+    espEnabled = not espEnabled
+    espButton.Text = espEnabled and "ESP: ON" or "ESP: OFF"
+    espButton.BackgroundColor3 = espEnabled and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(100, 100, 100)
+    espButton.TextColor3 = espEnabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
+    updateESP()
+end)
+
+-- ===== PLAYER TELEPORT DROPDOWN =====
+local teleportFrame = Instance.new("Frame")
+teleportFrame.Size = UDim2.new(0.9, 0, 0, 35)
+teleportFrame.Position = UDim2.new(0.05, 0, 0, 0)
+teleportFrame.BackgroundTransparency = 1
+teleportFrame.LayoutOrder = 7
+teleportFrame.Parent = scrollFrame
+
+local teleportLabel = Instance.new("TextLabel")
+teleportLabel.Text = "Teleport to:"
+teleportLabel.Size = UDim2.new(0.3, 0, 1, 0)
+teleportLabel.Position = UDim2.new(0, 0, 0, 0)
+teleportLabel.BackgroundTransparency = 1
+teleportLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+teleportLabel.TextXAlignment = Enum.TextXAlignment.Left
+teleportLabel.Font = Enum.Font.Gotham
+teleportLabel.TextSize = 12
+teleportLabel.Parent = teleportFrame
+
+local playerDropdown = Instance.new("TextButton")
+playerDropdown.Text = "Select Player"
+playerDropdown.Size = UDim2.new(0.4, 0, 1, 0)
+playerDropdown.Position = UDim2.new(0.3, 0, 0, 0)
+playerDropdown.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+playerDropdown.TextColor3 = Color3.fromRGB(255, 255, 255)
+playerDropdown.Font = Enum.Font.Gotham
+playerDropdown.TextSize = 12
+playerDropdown.Parent = teleportFrame
+
+-- Add corner rounding
+local dropdownCorner = Instance.new("UICorner")
+dropdownCorner.CornerRadius = UDim.new(0, 4)
+dropdownCorner.Parent = playerDropdown
+
+local teleportButton = Instance.new("TextButton")
+teleportButton.Text = "TP"
+teleportButton.Size = UDim2.new(0.2, 0, 1, 0)
+teleportButton.Position = UDim2.new(0.75, 0, 0, 0)
+teleportButton.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+teleportButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+teleportButton.Font = Enum.Font.Gotham
+teleportButton.TextSize = 12
+teleportButton.Parent = teleportFrame
+
+-- Add corner rounding
+local tpCorner = Instance.new("UICorner")
+tpCorner.CornerRadius = UDim.new(0, 4)
+tpCorner.Parent = teleportButton
+
+-- Populate player dropdown
+local function updatePlayerList()
+    playerDropdown.Text = "Select Player"
+    for _, button in pairs(playerDropdown:GetChildren()) do
+        if button:IsA("TextButton") then
+            button:Destroy()
+        end
+    end
+    
+    local dropdownOpen = false
+    playerDropdown.MouseButton1Click:Connect(function()
+        dropdownOpen = not dropdownOpen
+        
+        if dropdownOpen then
+            local yPos = 0
+            for _, targetPlayer in pairs(players:GetPlayers()) do
+                if targetPlayer ~= player then
+                    local playerOption = Instance.new("TextButton")
+                    playerOption.Text = targetPlayer.Name
+                    playerOption.Size = UDim2.new(1, 0, 0, 25)
+                    playerOption.Position = UDim2.new(0, 0, 0, yPos)
+                    playerOption.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                    playerOption.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    playerOption.Font = Enum.Font.Gotham
+                    playerOption.TextSize = 12
+                    playerOption.Parent = playerDropdown
+                    playerOption.ZIndex = 20
+                    
+                    playerOption.MouseButton1Click:Connect(function()
+                        playerDropdown.Text = targetPlayer.Name
+                        dropdownOpen = false
+                        for _, btn in pairs(playerDropdown:GetChildren()) do
+                            if btn:IsA("TextButton") and btn ~= playerOption then
+                                btn:Destroy()
+                            end
+                        end
+                    end)
+                    
+                    yPos += 25
+                end
+            end
+        else
+            for _, button in pairs(playerDropdown:GetChildren()) do
+                if button:IsA("TextButton") and button.Text ~= "Select Player" then
+                    button:Destroy()
+                end
+            end
+        end
+    end)
+end
+
+updatePlayerList()
+players.PlayerAdded:Connect(updatePlayerList)
+players.PlayerRemoving:Connect(updatePlayerList)
+
+teleportButton.MouseButton1Click:Connect(function()
+    if playerDropdown.Text ~= "Select Player" then
+        for _, targetPlayer in pairs(players:GetPlayers()) do
+            if targetPlayer.Name == playerDropdown.Text then
+                teleportToPlayer(targetPlayer)
+                break
+            end
+        end
+    end
+end)
+
+-- ===== CONTROL ELEMENTS =====
+local function createSlider(text, layoutOrder, minValue, maxValue, defaultValue, callback)
+    local sliderFrame = Instance.new("Frame")
+    sliderFrame.Size = UDim2.new(0.9, 0, 0, 35)
+    sliderFrame.Position = UDim2.new(0.05, 0, 0, 0)
+    sliderFrame.BackgroundTransparency = 1
+    sliderFrame.LayoutOrder = layoutOrder
+    sliderFrame.Parent = scrollFrame
+    
+    local label = Instance.new("TextLabel")
+    label.Text = text
+    label.Size = UDim2.new(0.4, 0, 1, 0)
+    label.Position = UDim2.new(0, 0, 0, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.Parent = sliderFrame
+    
+    local textBox = Instance.new("TextBox")
+    textBox.Text = tostring(defaultValue)
+    textBox.Size = UDim2.new(0.3, 0, 0.7, 0)
+    textBox.Position = UDim2.new(0.7, 0, 0.15, 0)
+    textBox.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    textBox.Font = Enum.Font.Gotham
+    textBox.TextSize = 12
+    textBox.Parent = sliderFrame
+    
+    -- Add corner rounding
+    local textBoxCorner = Instance.new("UICorner")
+    textBoxCorner.CornerRadius = UDim.new(0, 4)
+    textBoxCorner.Parent = textBox
+    
+    textBox.FocusLost:Connect(function()
+        local num = tonumber(textBox.Text)
+        if num then
+            num = math.clamp(num, minValue, maxValue)
+            textBox.Text = tostring(math.floor(num))
+            callback(num)
+        else
+            textBox.Text = tostring(defaultValue)
+        end
+    end)
+    
+    return sliderFrame
+end
+
+-- Add sliders
+createSlider("Fly Speed:", 8, 10, 500, FLY_SPEED, updateFlySpeed)
+createSlider("Boost Speed:", 9, 16, 500, BOOST_SPEED, updateBoostSpeed)
+createSlider("Jump Power:", 10, 10, 500, SUPER_JUMP, updateJumpPower)
+
+-- ===== ESP COLOR PICKERS =====
+local function createColorPicker(text, layoutOrder, defaultColor, callback)
+    local colorFrame = Instance.new("Frame")
+    colorFrame.Size = UDim2.new(0.9, 0, 0, 35)
+    colorFrame.Position = UDim2.new(0.05, 0, 0, 0)
+    colorFrame.BackgroundTransparency = 1
+    colorFrame.LayoutOrder = layoutOrder
+    colorFrame.Parent = scrollFrame
+    
+    local label = Instance.new("TextLabel")
+    label.Text = text
+    label.Size = UDim2.new(0.4, 0, 1, 0)
+    label.Position = UDim2.new(0, 0, 0, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.Parent = colorFrame
+    
+    local colorBox = Instance.new("TextButton")
+    colorBox.Size = UDim2.new(0.3, 0, 0.7, 0)
+    colorBox.Position = UDim2.new(0.7, 0, 0.15, 0)
+    colorBox.BackgroundColor3 = defaultColor
+    colorBox.BorderSizePixel = 1
+    colorBox.BorderColor3 = Color3.fromRGB(200, 200, 200)
+    colorBox.Parent = colorFrame
+    
+    -- Add corner rounding
+    local colorBoxCorner = Instance.new("UICorner")
+    colorBoxCorner.CornerRadius = UDim.new(0, 4)
+    colorBoxCorner.Parent = colorBox
+    
+    colorBox.MouseButton1Click:Connect(function()
+        defaultColor = Color3.new(math.random(), math.random(), math.random())
+        colorBox.BackgroundColor3 = defaultColor
+        callback(defaultColor)
+    end)
+    
+    return colorFrame
+end
+
+createColorPicker("ESP Color:", 11, ESP_COLOR, updateESPColor)
+createColorPicker("Outline Color:", 12, ESP_OUTLINE, updateESPOutline)
+
+-- ===== NATURAL DISASTER FEATURES =====
+local function loadNaturalDisasterFeatures()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/SpiderScriptRB/Natural-Disaster-Survival/main/1.0.2%20Version%20Script.txt"))()
+end
+
+local ndButton = createButton("Load Natural Disaster Features", 13, loadNaturalDisasterFeatures, function() return false end)
+
+-- ===== TOGGLE GUI FUNCTION =====
+local function toggleGUI()
+    mainFrame.Visible = not mainFrame.Visible
+    if mainFrame.Visible then
+        local tween = tweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {Position = UDim2.new(0.05, 0, 0.15, 0)})
+        tween:Play()
+    end
+    toggleButton.Text = mainFrame.Visible and "Z" or "Z"
+end
+
+toggleButton.MouseButton1Click:Connect(toggleGUI)
+
+-- Initialize player
+player.CharacterAdded:Connect(function(char)
+    local humanoid = char:WaitForChild("Humanoid")
+    humanoid.WalkSpeed = speedEnabled and BOOST_SPEED or NORMAL_SPEED
+    humanoid.JumpPower = jumpEnabled and SUPER_JUMP or NORMAL_JUMP
+    
+    if godModeEnabled then
+        humanoid.MaxHealth = math.huge
+        humanoid.Health = humanoid.MaxHealth
+    end
+    
+    -- Auto-apply noclip if enabled
+    if noClipEnabled then
+        for _, part in pairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+print("ZAYOD HUB PREMIUM LOADED! Press Z button to toggle GUI")
+
+
+
